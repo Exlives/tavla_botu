@@ -477,7 +477,7 @@ function createPanel() {
 
   const header = document.createElement('div');
   header.className = 'tavla-header';
-  header.innerHTML = `<span style="display:flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="3.5" stroke="#8a8f98" stroke-width="1.1"/><circle cx="5.6" cy="8" r="1.9" fill="#e8e8ec"/><circle cx="10.4" cy="8" r="1.9" fill="#0b0b0d" stroke="#8a8f98" stroke-width="1"/></svg><span style="font-weight:600;color:#f1f5f9;font-size:12.5px;">Tavla Analiz</span></span>`;
+  header.innerHTML = `<span style="display:flex;align-items:center;gap:8px;"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><defs><linearGradient id="tvlg" x1="0" y1="0" x2="16" y2="16" gradientUnits="userSpaceOnUse"><stop stop-color="#818cf8"/><stop offset="1" stop-color="#4338ca"/></linearGradient></defs><rect width="16" height="16" rx="4.5" fill="url(#tvlg)"/><rect x="2.2" y="3.4" width="7" height="7" rx="1.6" fill="#f8fafc"/><circle cx="4.7" cy="5.9" r=".8" fill="#312e81"/><circle cx="6.7" cy="7.9" r=".8" fill="#312e81"/><rect x="6.8" y="6.6" width="7" height="7" rx="1.6" fill="#e0e7ff"/><circle cx="8.8" cy="8.6" r=".8" fill="#312e81"/><circle cx="10.8" cy="10.6" r=".8" fill="#312e81"/><circle cx="12.8" cy="12.6" r=".8" fill="#312e81"/></svg><span style="font-weight:600;color:#f1f5f9;font-size:12.5px;">Tavla Analiz</span></span>`;
   header.style.cssText = 'height:42px;padding:0 8px 0 12px;background:#1e293b;font-weight:600;cursor:grab;user-select:none;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;border-radius:12px 12px 0 0;flex-shrink:0;';
 
   const headerBtns = document.createElement('div');
