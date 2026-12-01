@@ -1,0 +1,47 @@
+{
+  "manifest_version": 3,
+  "name": "TavlaTV Analiz",
+  "version": "3.4",
+  "description": "Tahtayı okur ve GnuBG motoruyla en iyi hamleyi önerir.",
+  "permissions": ["activeTab", "scripting"],
+  "action": {
+    "default_title": "Tavla Analizini Aç"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://tavlatv.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.backgammongalaxy.com/*"],
+      "js": ["bgg-sniffer.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://www.backgammongalaxy.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "gnubg.html",
+        "gnubg.js",
+        "gnubg-core.js",
+        "gnubg-core-module.js",
+        "gnubg-core-module.wasm",
+        "gnubg-core-module.data"
+      ],
+      "matches": ["https://tavlatv.com/*", "https://www.backgammongalaxy.com/*"]
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}
