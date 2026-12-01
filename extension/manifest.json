@@ -1,30 +1,52 @@
 {
   "manifest_version": 3,
   "name": "TavlaTV Analiz",
-  "version": "3.4",
+  "version": "3.5",
   "description": "Tahtayı okur ve GnuBG motoruyla en iyi hamleyi önerir.",
-  "permissions": ["activeTab", "scripting"],
+  "icons": {
+    "32": "tavla-icons/zar32.png",
+    "128": "tavla-icons/zar128.png"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
   "action": {
-    "default_title": "Tavla Analizini Aç"
+    "default_title": "Tavla Analizini Aç",
+    "default_icon": {
+      "32": "tavla-icons/zar32.png"
+    }
   },
   "background": {
     "service_worker": "background.js"
   },
   "content_scripts": [
     {
-      "matches": ["https://tavlatv.com/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://tavlatv.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     },
     {
-      "matches": ["https://www.backgammongalaxy.com/*"],
-      "js": ["bgg-sniffer.js"],
+      "matches": [
+        "https://www.backgammongalaxy.com/*"
+      ],
+      "js": [
+        "bgg-sniffer.js"
+      ],
       "run_at": "document_start",
       "world": "MAIN"
     },
     {
-      "matches": ["https://www.backgammongalaxy.com/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://www.backgammongalaxy.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
@@ -38,7 +60,10 @@
         "gnubg-core-module.wasm",
         "gnubg-core-module.data"
       ],
-      "matches": ["https://tavlatv.com/*", "https://www.backgammongalaxy.com/*"]
+      "matches": [
+        "https://tavlatv.com/*",
+        "https://www.backgammongalaxy.com/*"
+      ]
     }
   ],
   "content_security_policy": {
