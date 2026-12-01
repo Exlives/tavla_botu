@@ -3,7 +3,9 @@ let panelCleanup = null;
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === "toggle_panel") {
     const existingPanel = document.getElementById('tavla-yardim-penceresi');
-    if (existingPanel) {
+    if (existingPanel && existingPanel.style.display === 'none') {
+      existingPanel.style.display = 'flex'; // arka plandan geri getir
+    } else if (existingPanel) {
       if (panelCleanup) { panelCleanup(); panelCleanup = null; }
       existingPanel.remove();
     } else {
@@ -382,12 +384,15 @@ function createPanel() {
 
   // --- GNUBG SONUCUNU GORSELLESTIR ---
   const chip = (label, value, accent) =>
-    `<span style="background:#232a3d;border:1px solid #2e3650;border-radius:6px;padding:2px 8px;color:${accent || '#9aa4bd'};font-size:11px;">${label} <b>${value}</b></span>`;
+    `<span style="display:inline-flex;align-items:baseline;gap:4px;border:1px solid #334155;border-radius:5px;padding:2px 7px;font-size:10px;color:#8a8f98;white-space:nowrap;">${label} <b style="color:${accent || '#d6d9df'};font-weight:600;">${value}</b></span>`;
 
-  function resultCard(title, big, chipsHtml) {
-    return `<div style="background:linear-gradient(135deg,#1e2436,#181d2c);border:1px solid #2b3250;border-radius:12px;padding:12px 14px;box-shadow:inset 0 1px 0 #ffffff10;">
-      <div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7f8aa3;margin-bottom:3px;">${title}</div>
-      <div style="font-size:20px;font-weight:800;color:#e8f5a0;line-height:1.2;margin-bottom:7px;">${big}</div>
+  function resultCard(title, big, chipsHtml, tag, extraHtml) {
+    return `<div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;">
+        <span>${title}</span>${tag ? `<span style="padding:2px 7px;border-radius:999px;background:rgba(99,102,241,.14);color:#a5b4fc;font-size:10px;letter-spacing:0;text-transform:none;font-weight:600;">${tag}</span>` : ''}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">${big}</div>
+      ${extraHtml || ''}
       ${chipsHtml ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${chipsHtml}</div>` : ''}
     </div>`;
   }
@@ -395,18 +400,33 @@ function createPanel() {
   function renderGnubgResult(res) {
     if (res.action === 'play') {
       const moves = res.data || [];
-      if (!moves.length) return '<span style="color:#aaa">Hamle bulunamadi.</span>';
+      if (!moves.length) return '<div style="color:#94a3b8;padding:10px 2px;font-size:12px;">Hamle bulunamadı.</div>';
       const best = moves[0];
       lastMovePlain = best.move;
       const winPct = best.eval && best.eval[0] != null ? Math.round(best.eval[0] * 100) : null;
       lastWinPct = winPct;
-      const moveLines = best.move.split(/\s+/).map((m, i) => `<div><span style="color:#7f8aa3;">${i + 1}.</span> ${m}</div>`).join('');
+      const moveRows = moves.slice(0, 2).map((m, i) => {
+        const eq = m.equity && m.equity[0] != null ? m.equity[0].toFixed(3) : '';
+        const top = i === 0;
+        return `<div style="display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;background:${top ? 'rgba(99,102,241,.14)' : '#273449'};${top ? 'box-shadow:inset 0 0 0 1px rgba(99,102,241,.5);' : ''}">
+          <span style="width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:700;flex-shrink:0;background:${top ? '#6366f1' : '#334155'};color:${top ? '#fff' : '#94a3b8'};">${i + 1}</span>
+          <span style="font-size:17px;font-weight:700;color:#f1f5f9;flex:1;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;">${m.move.split(/\s+/).join('  ')}</span>
+          ${eq ? `<span style="color:#94a3b8;font-size:11px;font-variant-numeric:tabular-nums;flex-shrink:0;">${eq}</span>` : ''}
+        </div>`;
+      }).join('');
+      const pct = winPct != null ? Math.max(0, Math.min(100, winPct)) : null;
+      const winBar = pct != null ? `<div style="display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#94a3b8;"><span>Kazanma olasılığı</span><b style="color:#34d399;font-weight:700;">%${winPct}</b></div>
+          <div style="height:6px;border-radius:6px;background:#0f172a;overflow:hidden;"><i style="display:block;height:100%;width:${pct}%;border-radius:6px;background:linear-gradient(90deg,#6366f1,#34d399);"></i></div>
+        </div>` : '';
+      const depthNames = { '1': 'Hızlı', '2': 'Dengeli', '3': 'Derin' };
       return resultCard(
         'En İyi Hamle',
-        moveLines,
-        chip('Equity', best.equity[0].toFixed(3), '#e8f5a0') +
-        (winPct != null ? chip('Kazanma', '%' + winPct) : '') +
-        (best.equity[1] != null ? chip('Cubeless', best.equity[1].toFixed(3)) : '')
+        moveRows,
+        (best.equity && best.equity[0] != null ? chip('Değer', best.equity[0].toFixed(3), '#a5b4fc') : '') +
+        (best.equity && best.equity[1] != null ? chip('Küpsüz', best.equity[1].toFixed(3)) : ''),
+        depthNames[depthSelect.value] || '',
+        winBar
       );
     }
 
@@ -421,7 +441,7 @@ function createPanel() {
     if (eq.length >= 3) {
       const bestIdx = eq.indexOf(eq[3]);
       for (let i = 0; i < 3; i++) {
-        chips += chip(labels[i], eq[i].toFixed(3), i === bestIdx ? '#e8f5a0' : '#9aa4bd');
+        chips += chip(labels[i], eq[i].toFixed(3), i === bestIdx ? '#6366f1' : '#8a8f98');
       }
     }
     return resultCard('Kup Kararı', actionLabel, chips);
@@ -443,52 +463,56 @@ function createPanel() {
     top: savedState ? savedState.top : '20px',
     right: savedState ? 'auto' : '20px',
     left: savedState ? savedState.left : 'auto',
-    width: savedState ? savedState.width : '360px',
-    minWidth: '300px',
+    width: savedState ? savedState.width : '340px',
+    minWidth: '280px',
     height: savedState ? savedState.height : 'auto',
     maxHeight: '85vh',
+    maxWidth: 'calc(100vw - 16px)',
     boxSizing: 'border-box',
-    color: '#e8ecf8', background: '#141824', border: '1px solid #2b3250',
-    borderRadius: '14px', boxShadow: '0 12px 40px #000a, 0 0 0 1px #ffffff08', font: '12.5px/1.5 system-ui,sans-serif',
+    color: '#f1f5f9', background: '#0f172a', border: '1px solid #334155',
+    borderRadius: '12px', boxShadow: '0 12px 40px rgba(0,0,0,.6)', font: '12px/1.5 "Segoe UI",system-ui,sans-serif',
     zIndex: '2147483647',
     display: 'flex', flexDirection: 'column', overflow: 'hidden'
   });
 
   const header = document.createElement('div');
-  header.innerHTML = '<span style="display:flex;align-items:center;gap:7px;"><span style="width:8px;height:8px;border-radius:50%;background:#d5fa79;box-shadow:0 0 8px #d5fa7988;"></span>Tavla Analiz <span style="color:#5b6478;font-weight:400;font-size:11px;">⋮⋮</span></span>';
-  header.style.cssText = 'padding:10px 14px;background:linear-gradient(180deg,#232a40,#1d2334);font-weight:600;cursor:grab;user-select:none;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2b3250;border-radius:14px 14px 0 0;flex-shrink:0;';
+  header.className = 'tavla-header';
+  header.innerHTML = `<span style="display:flex;align-items:center;gap:8px;"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><rect x="1.5" y="1.5" width="13" height="13" rx="3.5" stroke="#8a8f98" stroke-width="1.1"/><circle cx="5.6" cy="8" r="1.9" fill="#e8e8ec"/><circle cx="10.4" cy="8" r="1.9" fill="#0b0b0d" stroke="#8a8f98" stroke-width="1"/></svg><span style="font-weight:600;color:#f1f5f9;font-size:12.5px;">Tavla Analiz</span></span>`;
+  header.style.cssText = 'height:42px;padding:0 8px 0 12px;background:#1e293b;font-weight:600;cursor:grab;user-select:none;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #334155;border-radius:12px 12px 0 0;flex-shrink:0;';
 
   const headerBtns = document.createElement('div');
-  headerBtns.style.cssText = 'display:flex;gap:4px;align-items:center;margin-left:auto;';
+  headerBtns.style.cssText = 'display:flex;gap:2px;align-items:center;margin-left:auto;';
   headerBtns.addEventListener('pointerdown', e => e.stopPropagation());
 
   const body = document.createElement('div');
-  body.style.cssText = 'padding:11px 13px; overflow-y: auto; overflow-x: hidden; flex-grow: 1; min-width: 0;';
-  
+  body.className = 'tavla-body';
+  body.style.cssText = 'padding:10px 12px; overflow-y: auto; overflow-x: hidden; flex-grow: 1; min-width: 0;';
+
   const buttons = document.createElement('div');
-  buttons.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;';
-  
+  buttons.className = 'tavla-row';
+  buttons.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center;';
+
   const depthSelect = document.createElement('select');
-  depthSelect.innerHTML = '<option value="1">Hızlı</option><option value="2">Dengeli</option><option value="3" selected>Derin — En Güçlü</option>';
-  depthSelect.style.cssText = 'padding:8px 6px;border:1px solid #2e3650;border-radius:8px;background:#232a3d;color:#cfd6ea;font-weight:600;cursor:pointer;font-size:12px;max-width:100%;';
+  depthSelect.className = 'tavla-ctl';
+  depthSelect.innerHTML = '<option value="1">Hızlı</option><option value="2">Dengeli</option><option value="3" selected>Derin</option>';
   depthSelect.title = 'Analiz derinliği';
   const savedDepth = localStorage.getItem('tavlaDepth');
   if (savedDepth) depthSelect.value = savedDepth;
   depthSelect.onchange = () => localStorage.setItem('tavlaDepth', depthSelect.value);
 
   const analyzeButton = document.createElement('button');
+  analyzeButton.className = 'tavla-analyze';
   analyzeButton.textContent = 'En İyi Hamleyi Analiz Et';
-  analyzeButton.style.cssText = 'padding:8px 10px;cursor:pointer;border:0;border-radius:8px;font-weight:700;background:linear-gradient(180deg,#e4ff8f,#c8ec5e);color:#141824;flex:1 1 130px;min-width:0;font-size:12px;box-shadow:0 2px 10px #d5fa7933;';
 
   const autoButton = document.createElement('button');
-  autoButton.textContent = 'Otomatik: Kapalı';
+  autoButton.className = 'tavla-toggle';
+  autoButton.innerHTML = '<span class="tavla-dot"></span>Otomatik analiz';
   autoButton.title = 'Sıra sana geldiğinde otomatik analiz et';
-  autoButton.style.cssText = 'padding:8px 9px;cursor:pointer;border:1px solid #2e3650;border-radius:8px;background:#232a3d;color:#8b95ad;font-weight:700;font-size:11.5px;white-space:nowrap;max-width:100%;';
 
   const userSideSelect = document.createElement('select');
+  userSideSelect.className = 'tavla-ctl';
   userSideSelect.innerHTML = '<option value="white" selected>Alt</option><option value="black">Üst</option>';
   userSideSelect.title = 'Senin oynadığın taraf (koltuk)';
-  userSideSelect.style.cssText = 'padding:8px 4px;border:1px solid #2e3650;border-radius:8px;background:#232a3d;color:#cfd6ea;font-weight:600;cursor:pointer;font-size:11.5px;max-width:100%;';
   const savedSide = localStorage.getItem('tavlaUserSide');
   if (savedSide) userSideSelect.value = savedSide;
   if (IS_BGG) { userSideSelect.disabled = true; userSideSelect.title = 'BGG: taraf otomatik algılanır'; userSideSelect.style.opacity = '0.5'; }
@@ -501,7 +525,13 @@ function createPanel() {
   playDelayInput.step = '0.5';
   playDelayInput.value = localStorage.getItem('tavlaPlayDelay') || '5';
   playDelayInput.title = 'Oto-oynama öncesi bekleme süresi (saniye)';
-  playDelayInput.style.cssText = 'width:52px;padding:8px 4px;border:1px solid #2e3650;border-radius:8px;background:#232a3d;color:#cfd6ea;font-weight:700;font-size:11.5px;text-align:center;';
+  playDelayInput.className = 'tavla-ctl';
+  const delayWrap = document.createElement('span');
+  delayWrap.style.cssText = 'display:inline-flex;align-items:center;gap:4px;';
+  const delayUnit = document.createElement('span');
+  delayUnit.textContent = 'sn';
+  delayUnit.style.cssText = 'font-size:10px;color:#6f747d;';
+  delayWrap.append(playDelayInput, delayUnit);
   playDelayInput.addEventListener('change', () => {
     let v = parseFloat(playDelayInput.value);
     if (isNaN(v) || v < 0) v = 0;
@@ -511,36 +541,91 @@ function createPanel() {
   });
 
   const autoPlayButton = document.createElement('button');
-  autoPlayButton.textContent = 'Oto Oyna: Kapalı';
+  autoPlayButton.className = 'tavla-toggle';
+  autoPlayButton.innerHTML = '<span class="tavla-dot"></span>Oto oyna';
   autoPlayButton.title = 'Analiz edilen hamleyi otomatik olarak tahtada oynar';
-  autoPlayButton.style.cssText = 'padding:8px 9px;cursor:pointer;border:1px solid #2e3650;border-radius:8px;background:#232a3d;color:#8b95ad;font-weight:700;font-size:11.5px;white-space:nowrap;max-width:100%;';
 
-  const miniButton = document.createElement('button');
-  miniButton.textContent = '▣';
-  miniButton.title = 'Mini pencere (sadece hamle)';
-  miniButton.style.cssText = 'padding:3px 9px;cursor:pointer;border:1px solid #2e3650;border-radius:6px;background:#232a3d;color:#8b95ad;font-size:12px;line-height:1;';
+  const svgIco = inner => `<svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+
+  const minimizeButton = document.createElement('button');
+  minimizeButton.className = 'tavla-winbtn';
+  minimizeButton.title = 'Arka plana al';
+  minimizeButton.innerHTML = svgIco('<path d="M1.5 6h9"/>');
+
+  const maxButton = document.createElement('button');
+  maxButton.className = 'tavla-winbtn';
+  maxButton.title = 'Büyüt / Geri Al';
+  const maxIcon = svgIco('<rect x="1.5" y="1.5" width="9" height="9" rx="1"/>');
+  const restoreIcon = svgIco('<path d="M3.5 1.5h7v7M1.5 3.5h7v7h-7z"/>');
+  maxButton.innerHTML = maxIcon;
 
   const closeButton = document.createElement('button');
-  closeButton.textContent = '✕';
+  closeButton.className = 'tavla-winbtn tavla-close';
   closeButton.title = 'Kapat';
-  closeButton.style.cssText = 'padding:3px 9px;cursor:pointer;border:1px solid #2e3650;border-radius:6px;background:#232a3d;color:#8b95ad;font-size:12px;line-height:1;';
-  headerBtns.append(miniButton, closeButton);
+  closeButton.innerHTML = svgIco('<path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/>');
+  const miniToggleBtn = document.createElement('button');
+  miniToggleBtn.className = 'tavla-winbtn';
+  miniToggleBtn.title = 'Mini mod';
+  miniToggleBtn.innerHTML = svgIco('<path d="M1.5 4.5h6M1.5 7.5h6"/><path d="M9 1.5v9"/>');
+  miniToggleBtn.onclick = () => setMini(!miniMode);
+  headerBtns.append(miniToggleBtn, minimizeButton, maxButton, closeButton);
   header.appendChild(headerBtns);
 
   const output = document.createElement('div');
-  output.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:hidden;line-height:1.55;font-size:12.5px;min-width:0;';
-  output.innerHTML = '<div style="text-align:center;color:#5b6478;padding:14px 6px;">Analiz için butona bas</div>';
+  output.className = 'tavla-output';
+  output.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:hidden;line-height:1.5;font-size:12px;min-width:0;';
+  output.innerHTML = '<div style="text-align:center;color:#5f646d;padding:16px 4px;font-size:11.5px;">Analiz için butona bas</div>';
 
   // mini mod gorunumu: sadece son hamleyi gosterir
   const miniBox = document.createElement('div');
-  miniBox.style.cssText = 'display:none;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 4px;flex-grow:1;';
-  miniBox.innerHTML = `<div id="tavla-mini-move" style="font-size:15px;font-weight:800;color:#e8f5a0;text-align:center;line-height:1.25;white-space:pre-line;user-select:none;"></div>` +
-    `<button id="tavla-mini-expand" title="Tam pencere" style="width:24px;height:24px;border:1px solid #2e3650;border-radius:6px;background:#232a3d;color:#8b95ad;cursor:pointer;font-size:12px;line-height:1;padding:0;">⤢</button>`;
-  
-  buttons.append(depthSelect, autoButton, autoPlayButton, playDelayInput, userSideSelect, analyzeButton);
-  body.append(buttons, output);
+  miniBox.style.cssText = 'display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 4px;flex-grow:1;';
+  miniBox.innerHTML = `<div id="tavla-mini-move" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;user-select:none;"></div>` +
+    `<button id="tavla-mini-expand" class="tavla-winbtn" title="Tam pencere" style="margin-top:4px;">${svgIco('<path d="M7 1.5h3.5V5M5 10.5H1.5V7M10.5 1.5L7 5M1.5 10.5L5 7"/>')}</button>`;
+
+  buttons.append(depthSelect, autoButton, autoPlayButton, delayWrap);
+  if (!IS_BGG) buttons.append(userSideSelect); // Alt/Üst yalnızca TavlaTV'de gösterilir
+  body.append(buttons, analyzeButton, output);
   panel.append(header, body, miniBox);
   document.body.append(panel);
+
+  // hover + scrollbar stilleri (panel silinince otomatik gider)
+  const styleEl = document.createElement('style');
+  styleEl.textContent = `
+  #tavla-yardim-penceresi, #tavla-yardim-penceresi * { box-sizing: border-box; }
+  #tavla-yardim-penceresi button, #tavla-yardim-penceresi select, #tavla-yardim-penceresi input { font-family: inherit; transition: border-color .15s ease, background .15s ease, color .15s ease; }
+  #tavla-yardim-penceresi ::-webkit-scrollbar { width: 6px; }
+  #tavla-yardim-penceresi ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  #tavla-yardim-penceresi ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  #tavla-yardim-penceresi ::-webkit-scrollbar-track { background: transparent; }
+  
+  #tavla-yardim-penceresi .tavla-header { height: 42px !important; padding: 0 6px 0 12px !important; background: #1e293b !important; border-bottom: 1px solid #334155 !important; }
+  #tavla-yardim-penceresi .tavla-body { padding: 14px !important; display: flex; flex-direction: column; gap: 12px; }
+  #tavla-yardim-penceresi .tavla-row { display: flex !important; flex-wrap: wrap; gap: 6px !important; margin: 0 !important; align-items: center; }
+  
+  #tavla-yardim-penceresi .tavla-ctl { height: 32px; padding: 0 10px; border: 1px solid #334155; border-radius: 8px; background: #1e293b; color: #f1f5f9; font-size: 12px; font-weight: 600; cursor: pointer; outline: none; max-width: 100%; flex-shrink: 0; }
+  #tavla-yardim-penceresi .tavla-ctl:hover { border-color: #475569; }
+  #tavla-yardim-penceresi select.tavla-ctl { width: 76px; padding-right: 26px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' stroke='%2394a3b8' stroke-width='1.3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; }
+  #tavla-yardim-penceresi .tavla-row select.tavla-ctl:last-of-type { margin-left: auto; width: 72px; }
+  #tavla-yardim-penceresi input.tavla-ctl { width: 56px; text-align: center; font-weight: 700; }
+  
+  #tavla-yardim-penceresi .tavla-toggle { flex: 1 1 110px; min-width: 0; height: 32px; padding: 0 8px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #334155; border-radius: 8px; background: #1e293b; color: #94a3b8; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #tavla-yardim-penceresi .tavla-toggle:hover { border-color: #475569; color: #f1f5f9; }
+  #tavla-yardim-penceresi .tavla-toggle.tavla-on { color: #c7d2fe; border-color: rgba(99,102,241,.45); background: rgba(99,102,241,.14); }
+  #tavla-yardim-penceresi .tavla-toggle:focus, #tavla-yardim-penceresi .tavla-toggle:focus-visible { outline: none; }
+  #tavla-yardim-penceresi .tavla-dot { width: 6px; height: 6px; border-radius: 50%; background: #475569; flex-shrink: 0; transition: background .15s, box-shadow .15s; }
+  #tavla-yardim-penceresi .tavla-toggle.tavla-on .tavla-dot { background: #34d399; box-shadow: 0 0 0 3px rgba(52,211,153,.18); }
+  
+  #tavla-yardim-penceresi .tavla-analyze { width: 100%; height: 40px; margin: 0 !important; border: 0; border-radius: 10px; background: #6366f1; color: #fff; font-weight: 600; font-size: 13px; cursor: pointer; box-shadow: 0 6px 18px rgba(99,102,241,.3); }
+  #tavla-yardim-penceresi .tavla-analyze:hover:not(:disabled) { filter: brightness(1.1); }
+  #tavla-yardim-penceresi .tavla-analyze:disabled { background: #334155; color: #64748b; box-shadow: none; cursor: default; }
+  
+  #tavla-yardim-penceresi .tavla-winbtn { flex-shrink: 0; width: 34px; min-width: 34px; height: 30px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #94a3b8; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  #tavla-yardim-penceresi .tavla-winbtn svg { flex-shrink: 0; }
+  #tavla-yardim-penceresi .tavla-winbtn:hover { background: rgba(255,255,255,.08); color: #f1f5f9; }
+  #tavla-yardim-penceresi .tavla-winbtn.tavla-close:hover { background: #e11d48; color: #fff; }
+  #tavla-yardim-penceresi .tavla-winbtn.tavla-on { color: #a5b4fc; background: rgba(99,102,241,.14); }
+  `;
+  panel.appendChild(styleEl);
 
   // --- KONUM VE BOYUTU HAFIZAYA KAYDETME FONKSİYONU ---
   function savePanelState() {
@@ -695,6 +780,45 @@ function createPanel() {
     isCollapsed = !isCollapsed;
   });
 
+  // --- WINDOWS TARZI PENCERE KONTROLLERİ ---
+  minimizeButton.onclick = () => { panel.style.display = 'none'; };
+
+  let isMaximized = false, preMax = null;
+  function toggleMaximize() {
+    if (miniMode) return;
+    if (isMaximized) {
+      if (preMax) {
+        panel.style.left = preMax.left; panel.style.top = preMax.top;
+        panel.style.width = preMax.width; panel.style.height = preMax.height;
+        panel.style.maxHeight = preMax.maxHeight; panel.style.minWidth = preMax.minWidth;
+        preMax = null;
+      }
+      isMaximized = false;
+      maxButton.innerHTML = maxIcon;
+      maxButton.title = 'Büyüt';
+    } else {
+      const rect = panel.getBoundingClientRect();
+      preMax = {
+        left: panel.style.left !== '' ? panel.style.left : rect.left + 'px',
+        top: panel.style.top !== '' ? panel.style.top : rect.top + 'px',
+        width: panel.style.width !== '' ? panel.style.width : rect.width + 'px',
+        height: panel.style.height !== '' ? panel.style.height : 'auto',
+        maxHeight: panel.style.maxHeight !== '' ? panel.style.maxHeight : '85vh',
+        minWidth: panel.style.minWidth !== '' ? panel.style.minWidth : ''
+      };
+      panel.style.right = 'auto'; panel.style.bottom = 'auto';
+      panel.style.left = '16px'; panel.style.top = '16px';
+      panel.style.width = 'min(720px, calc(100vw - 32px))';
+      panel.style.height = 'calc(100vh - 32px)';
+      panel.style.maxHeight = 'none';
+      isMaximized = true;
+      maxButton.innerHTML = restoreIcon;
+      maxButton.title = 'Geri Al';
+    }
+    savePanelState();
+  }
+  maxButton.onclick = toggleMaximize;
+
   async function runGnubgAnalysis(board) {
     const xgid = boardToXgid(board);
     const depth = parseInt(depthSelect.value, 10);
@@ -708,25 +832,25 @@ function createPanel() {
       const delayMs = Math.max(0, (parseFloat(localStorage.getItem('tavlaPlayDelay') ?? '5') || 0)) * 1000;
       setTimeout(() => executeGnubgMove(res.data[0].move, board.turn, delayMs), delayMs);
     }
-    html += `<div style="margin-top:10px;font-size:10px;color:#666;word-break:break-all;">XGID: ${xgid}</div>`;
+    html += `<div style="margin-top:10px;font-size:10px;color:#565b63;word-break:break-all;">XGID: ${xgid}</div>`;
     return html;
   }
 
   analyzeButton.onclick = async () => {
-    output.innerHTML = '<span style="color:#ffd966">GnuBG motoru yükleniyor / analiz yapılıyor...</span>';
+    output.innerHTML = '<span style="color:#9aa0aa">GnuBG motoru yükleniyor / analiz yapılıyor...</span>';
     analyzeButton.disabled = true;
-    analyzeButton.style.background = '#888';
+    analyzeButton.style.background = '#334155';
 
     try {
       const board = readBoardAny();
       output.innerHTML = await runGnubgAnalysis(board);
     } catch (error) {
       if (error.message.includes("İki zar okunamadı") || error.message.includes("zar")) {
-        output.innerHTML = `<span style="color:#ffd966;font-weight:bold;">⚠️ Zar Bulunamadı!</span><br>Lütfen zarların ekranda göründüğü bir anda analiz yap.`;
+        output.innerHTML = `<span style="color:#9aa0aa;font-weight:bold;">⚠️ Zar Bulunamadı!</span><br>Lütfen zarların ekranda göründüğü bir anda analiz yap.`;
         return;
       }
       // GnuBG yuklenemediyse eski yerel motorla devam et
-      output.innerHTML = `<span style="color:#ffd966">GnuBG hatası (${error.message}). Yerel motor deneniyor...</span>`;
+      output.innerHTML = `<span style="color:#9aa0aa">GnuBG hatası (${error.message}). Yerel motor deneniyor...</span>`;
       setTimeout(() => {
         try {
           const { board, best, count, top3 } = analyze();
@@ -738,20 +862,20 @@ function createPanel() {
             updateMini();
             output.innerHTML = resultCard(
               'En İyi Hamle (yerel motor)',
-              best.moves.map((m, i) => `<div><span style="color:#7f8aa3;">${i + 1}.</span> ${m.from} → ${m.to}</div>`).join('')
-            ) + `<div style="margin-top:6px;font-size:10px;color:#a33;">GnuBG hatası: ${error.message}</div>`;
+              best.moves.map((m, i) => `<div><span style="color:#8a8f98;">${i + 1}.</span> ${m.from} → ${m.to}</div>`).join('')
+            ) + `<div style="margin-top:6px;font-size:10px;color:#a85040;">GnuBG hatası: ${error.message}</div>`;
           }
         } catch (e2) {
-          output.innerHTML = `<span style="color:#ff6b6b">Hata: ${e2.message}<br><span style="font-size:10px;color:#a33">GnuBG: ${error.message}</span></span>`;
+          output.innerHTML = `<span style="color:#e5604d">Hata: ${e2.message}<br><span style="font-size:10px;color:#a85040">GnuBG: ${error.message}</span></span>`;
         } finally {
           analyzeButton.disabled = false;
-          analyzeButton.style.background = '#d5fa79';
+          analyzeButton.style.background = '#6366f1';
         }
       }, 50);
       return;
     } finally {
       analyzeButton.disabled = false;
-      analyzeButton.style.background = '#d5fa79';
+      analyzeButton.style.background = '#6366f1';
     }
   };
 
@@ -794,10 +918,10 @@ function createPanel() {
     try { board = readBGGState(); } catch { return; }
     bggLastKey = key;
     autoBusy = true;
-    output.innerHTML = '<span style="color:#ffd966">Sıra sana geldi — analiz yapılıyor...</span>';
+    output.innerHTML = '<span style="color:#9aa0aa">Sıra sana geldi — analiz yapılıyor...</span>';
     runGnubgAnalysis(board)
       .then(html => { output.innerHTML = html; })
-      .catch(e => { output.innerHTML = `<span style="color:#ff6b6b">Otomatik analiz hatası: ${e.message}</span>`; })
+      .catch(e => { output.innerHTML = `<span style="color:#e5604d">Otomatik analiz hatası: ${e.message}</span>`; })
       .finally(() => { autoBusy = false; });
   }
 
@@ -821,11 +945,11 @@ function createPanel() {
 
     autoAnalyzed = true;
     autoBusy = true;
-    output.innerHTML = '<span style="color:#ffd966">Sıra sana geldi — analiz yapılıyor...</span>';
+    output.innerHTML = '<span style="color:#9aa0aa">Sıra sana geldi — analiz yapılıyor...</span>';
     try {
       output.innerHTML = await runGnubgAnalysis(board);
     } catch (e) {
-      output.innerHTML = `<span style="color:#ff6b6b">Otomatik analiz hatası: ${e.message}</span>`;
+      output.innerHTML = `<span style="color:#e5604d">Otomatik analiz hatası: ${e.message}</span>`;
     } finally {
       autoBusy = false;
     }
@@ -833,16 +957,14 @@ function createPanel() {
 
   function setAuto(on) {
     autoEnabled = on;
-    autoButton.textContent = on ? 'Otomatik: Açık' : 'Otomatik: Kapalı';
-    autoButton.style.background = on ? 'linear-gradient(180deg,#e4ff8f,#c8ec5e)' : '#232a3d';
-    autoButton.style.color = on ? '#141824' : '#8b95ad';
-    autoButton.style.borderColor = on ? '#c8ec5e' : '#2e3650';
+    autoButton.innerHTML = '<span class="tavla-dot"></span>' + (on ? 'Otomatik analiz' : 'Otomatik analiz');
+    autoButton.classList.toggle('tavla-on', on);
     if (on) {
       autoPrevMyTurn = false;
       autoAnalyzed = false;
       if (!autoTimer) autoTimer = setInterval(autoTick, 600);
       if (output.innerHTML.includes('butona bas')) {
-        output.innerHTML = '<div style="text-align:center;color:#7f8aa3;padding:10px 6px;">Otomatik algılama açık — sıra sana gelince analiz yapılacak</div>';
+        output.innerHTML = '<div style="display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:8px;border:1px dashed #475569;color:#94a3b8;font-size:11.5px;"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" style="flex-shrink:0;"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.5v3.5M8 5v.01"/></svg>Otomatik algılama açık — sıra sana gelince analiz yapılacak</div>';
       }
     } else {
       if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
@@ -867,10 +989,8 @@ function createPanel() {
   }
 
   function paintAutoPlayButton() {
-    autoPlayButton.textContent = autoPlayOn ? 'Oto Oyna: Açık' : 'Oto Oyna: Kapalı';
-    autoPlayButton.style.background = autoPlayOn ? 'linear-gradient(180deg,#e4ff8f,#c8ec5e)' : '#232a3d';
-    autoPlayButton.style.color = autoPlayOn ? '#141824' : '#8b95ad';
-    autoPlayButton.style.borderColor = autoPlayOn ? '#c8ec5e' : '#2e3650';
+    autoPlayButton.innerHTML = '<span class="tavla-dot"></span>' + (autoPlayOn ? 'Oto oyna' : 'Oto oyna');
+    autoPlayButton.classList.toggle('tavla-on', autoPlayOn);
   }
   autoPlayButton.onclick = () => {
     autoPlayOn = !autoPlayOn;
@@ -1032,7 +1152,7 @@ function createPanel() {
       if (f === undefined || t === undefined) continue;
       const ok = await executeSingleMove(side, f.trim(), t.trim());
       if (!ok) {
-        output.innerHTML += `<div style="margin-top:8px;color:#ffd966;font-size:11px;">Oto-oynama: ${token} uygulanamadı (taş/hedef bulunamadı)</div>`;
+        output.innerHTML += `<div style="margin-top:8px;color:#9aa0aa;font-size:11px;">Oto-oynama: ${token} uygulanamadı (taş/hedef bulunamadı)</div>`;
         return;
       }
     }
@@ -1045,8 +1165,17 @@ function createPanel() {
   const miniExpandBtn = miniBox.querySelector('#tavla-mini-expand');
 
   function updateMini() {
-    const moveHtml = lastMovePlain ? lastMovePlain.split(/\s+/).map(m => `<div>${m}</div>`).join('') : '<div>—</div>';
-    const pctHtml = lastWinPct != null ? `<div style="font-size:10px;color:#7f8aa3;font-weight:600;margin-top:2px;">%${lastWinPct} kazanma</div>` : '';
+    const parts = lastMovePlain ? lastMovePlain.split(/\s+/) : [];
+    const moveHtml = parts.length
+      ? parts.map((m, i) => `<div style="font-size:${i ? 12 : 17}px;font-weight:${i ? 600 : 700};color:${i ? '#94a3b8' : '#f1f5f9'};line-height:1.25;font-variant-numeric:tabular-nums;">${m}</div>`).join('')
+      : '<div style="color:#94a3b8;font-size:13px;">—</div>';
+    const pct = lastWinPct != null ? Math.max(0, Math.min(100, lastWinPct)) : null;
+    const pctHtml = pct != null
+      ? `<div style="width:100%;display:flex;flex-direction:column;gap:4px;margin-top:6px;">
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;"><span>Kazanma</span><b style="color:#34d399;font-weight:700;">%${lastWinPct}</b></div>
+          <div style="height:4px;border-radius:4px;background:#0f172a;overflow:hidden;"><i style="display:block;height:100%;width:${pct}%;border-radius:4px;background:linear-gradient(90deg,#6366f1,#34d399);"></i></div>
+        </div>`
+      : '';
     miniMoveEl.innerHTML = moveHtml + pctHtml;
   }
 
@@ -1054,26 +1183,24 @@ function createPanel() {
     if (miniMode === on) { updateMini(); return; }
     miniMode = on;
     localStorage.setItem('tavlaMiniMode', on ? '1' : '0');
-    miniButton.style.background = on ? 'linear-gradient(180deg,#e4ff8f,#c8ec5e)' : '#232a3d';
-    miniButton.style.color = on ? '#141824' : '#8b95ad';
-    miniButton.style.borderColor = on ? '#c8ec5e' : '#2e3650';
+    minimizeButton.classList.toggle('tavla-on', on);
     if (on) {
       preMini = { width: panel.style.width, height: panel.style.height, minWidth: panel.style.minWidth };
       header.style.display = 'none';
       body.style.display = 'none';
       miniBox.style.display = 'flex';
       panel.style.minWidth = '0px';
-      panel.style.width = '96px';
+      panel.style.width = '140px';
       panel.style.height = 'auto';
       panel.style.maxHeight = 'none';
       updateMini();
     } else {
-      header.style.display = '';
+      header.style.display = 'flex';
       body.style.display = '';
       miniBox.style.display = 'none';
-      panel.style.minWidth = preMini ? preMini.minWidth : '300px';
+      panel.style.minWidth = preMini ? preMini.minWidth : '280px';
       if (preMini) {
-        panel.style.width = preMini.width || '360px';
+        panel.style.width = preMini.width || '340px';
         panel.style.height = preMini.height || 'auto';
         preMini = null;
       }
@@ -1081,7 +1208,6 @@ function createPanel() {
     }
   }
 
-  miniButton.onclick = () => setMini(!miniMode);
   miniExpandBtn.addEventListener('pointerdown', e => e.stopPropagation());
   miniExpandBtn.onclick = () => setMini(false);
 
