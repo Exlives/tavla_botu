@@ -387,7 +387,7 @@ function createPanel() {
     `<span style="display:inline-flex;align-items:baseline;gap:4px;border:1px solid #334155;border-radius:5px;padding:2px 7px;font-size:10px;color:#8a8f98;white-space:nowrap;">${label} <b style="color:${accent || '#d6d9df'};font-weight:600;">${value}</b></span>`;
 
   function resultCard(title, big, chipsHtml, tag, extraHtml) {
-    return `<div style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px;">
+    return `<div class="tavla-card" style="background:#1e293b;border:1px solid #334155;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:12px;">
       <div style="display:flex;align-items:center;justify-content:space-between;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8;">
         <span>${title}</span>${tag ? `<span style="padding:2px 7px;border-radius:999px;background:rgba(99,102,241,.14);color:#a5b4fc;font-size:10px;letter-spacing:0;text-transform:none;font-weight:600;">${tag}</span>` : ''}
       </div>
@@ -587,6 +587,7 @@ function createPanel() {
   body.append(buttons, analyzeButton, output);
   panel.append(header, body, miniBox);
   document.body.append(panel);
+  enhanceSelects(panel);
 
   // hover + scrollbar stilleri (panel silinince otomatik gider)
   const styleEl = document.createElement('style');
@@ -624,6 +625,40 @@ function createPanel() {
   #tavla-yardim-penceresi .tavla-winbtn:hover { background: rgba(255,255,255,.08); color: #f1f5f9; }
   #tavla-yardim-penceresi .tavla-winbtn.tavla-close:hover { background: #e11d48; color: #fff; }
   #tavla-yardim-penceresi .tavla-winbtn.tavla-on { color: #a5b4fc; background: rgba(99,102,241,.14); }
+  
+  #tavla-yardim-penceresi { color-scheme: dark; }
+  #tavla-yardim-penceresi select option { background-color: #1e293b; color: #e2e8f0; }
+  #tavla-yardim-penceresi .tavla-toggle { border-color: rgba(225,29,72,.45) !important; background: linear-gradient(180deg, rgba(225,29,72,.16), rgba(225,29,72,.05)) !important; color: #fda4af !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 4px 14px rgba(225,29,72,.08); transition: background .2s ease, border-color .2s ease, box-shadow .2s ease, color .2s ease, transform .06s ease, filter .2s ease; }
+  #tavla-yardim-penceresi .tavla-toggle .tavla-dot { background: #e11d48 !important; box-shadow: 0 0 8px rgba(225,29,72,.6); }
+  #tavla-yardim-penceresi .tavla-toggle.tavla-on { border-color: rgba(52,211,153,.55) !important; background: linear-gradient(180deg, rgba(52,211,153,.24), rgba(52,211,153,.07)) !important; color: #6ee7b7 !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 4px 16px rgba(52,211,153,.2); }
+  #tavla-yardim-penceresi .tavla-toggle.tavla-on .tavla-dot { background: #34d399 !important; box-shadow: 0 0 10px rgba(52,211,153,.8); }
+  #tavla-yardim-penceresi .tavla-toggle:hover { filter: brightness(1.12); }
+  #tavla-yardim-penceresi .tavla-ctl { background: linear-gradient(180deg, #2a3a5a, #1e293b); border-color: rgba(99,102,241,.3); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 4px 12px rgba(0,0,0,.25); border-radius: 10px; }
+  #tavla-yardim-penceresi .tavla-ctl:hover { border-color: rgba(129,140,248,.6); }
+  #tavla-yardim-penceresi .tavla-ctl:focus-visible, #tavla-yardim-penceresi .tavla-ctl:focus { outline: none; border-color: #818cf8; box-shadow: 0 0 0 3px rgba(99,102,241,.25); }
+  #tavla-yardim-penceresi select.tavla-ctl option { background: #1e293b; color: #e2e8f0; }
+  #tavla-yardim-penceresi .tavla-analyze { background: linear-gradient(180deg, #7170f5, #5457e6) !important; border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 6px 18px rgba(99,102,241,.32); transition: transform .06s ease, filter .2s ease, box-shadow .06s ease; }
+  #tavla-yardim-penceresi .tavla-analyze:active:not(:disabled) { transform: translateY(1px) scale(.97); box-shadow: inset 0 2px 6px rgba(0,0,0,.35); filter: brightness(.92); }
+  #tavla-yardim-penceresi .tavla-analyze:disabled { animation: tavlaPulse 1.1s ease-in-out infinite; }
+  @keyframes tavlaPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(99,102,241,.35); } 50% { box-shadow: 0 0 0 8px rgba(99,102,241,0); } }
+  #tavla-yardim-penceresi .tavla-toggle:active, #tavla-yardim-penceresi .tavla-winbtn:active { transform: translateY(1px) scale(.97); }
+  #tavla-yardim-penceresi .tavla-card { background: linear-gradient(180deg, #232f4a, #1b2540) !important; border-color: rgba(99,102,241,.35) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 8px 22px rgba(0,0,0,.3); animation: tavlaCardIn .35s ease both; }
+  @keyframes tavlaCardIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  #tavla-yardim-penceresi .tavla-hint { background: linear-gradient(180deg, #1b2438, #151d2e) !important; border-color: rgba(148,163,184,.35) !important; }
+  @media (prefers-reduced-motion: reduce) { #tavla-yardim-penceresi .tavla-card, #tavla-yardim-penceresi .tavla-analyze:disabled { animation: none; } }
+  
+  #tavla-yardim-penceresi .tv-dd { position: relative; flex-shrink: 0; max-width: 100%; }
+  #tavla-yardim-penceresi .tv-dd-btn { width: 100%; height: 32px; padding: 0 26px 0 10px; border: 1px solid rgba(99,102,241,.3); border-radius: 10px; background: linear-gradient(180deg, #2a3a5a, #1e293b); color: #f1f5f9; font: inherit; font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 4px 12px rgba(0,0,0,.25); transition: border-color .2s ease, box-shadow .2s ease, transform .06s ease; }
+  #tavla-yardim-penceresi .tv-dd-btn::after { content: ''; position: absolute; right: 11px; top: 50%; width: 6px; height: 6px; border-right: 1.5px solid #94a3b8; border-bottom: 1.5px solid #94a3b8; transform: translateY(-70%) rotate(45deg); }
+  #tavla-yardim-penceresi .tv-dd-btn:hover { border-color: rgba(129,140,248,.6); }
+  #tavla-yardim-penceresi .tv-dd-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(99,102,241,.3); }
+  #tavla-yardim-penceresi .tv-dd-btn:active { transform: translateY(1px) scale(.98); }
+  #tavla-yardim-penceresi .tv-dd-btn:disabled { opacity: .5; cursor: default; }
+  #tavla-yardim-penceresi .tv-dd-list { position: fixed; z-index: 2147483647; padding: 4px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; box-shadow: 0 14px 30px rgba(0,0,0,.5); display: flex; flex-direction: column; gap: 2px; max-height: 240px; overflow-y: auto; }
+  #tavla-yardim-penceresi .tv-dd-list[hidden] { display: none; }
+  #tavla-yardim-penceresi .tv-dd-item { padding: 8px 10px; border-radius: 7px; color: #cbd5e1; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .15s ease; }
+  #tavla-yardim-penceresi .tv-dd-item:hover { background: #273449; color: #f1f5f9; }
+  #tavla-yardim-penceresi .tv-dd-item.is-sel { background: rgba(99,102,241,.22); color: #c7d2fe; }
   `;
   panel.appendChild(styleEl);
 
@@ -964,7 +999,7 @@ function createPanel() {
       autoAnalyzed = false;
       if (!autoTimer) autoTimer = setInterval(autoTick, 600);
       if (output.innerHTML.includes('butona bas')) {
-        output.innerHTML = '<div style="display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:8px;border:1px dashed #475569;color:#94a3b8;font-size:11.5px;"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" style="flex-shrink:0;"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.5v3.5M8 5v.01"/></svg>Otomatik algılama açık — sıra sana gelince analiz yapılacak</div>';
+        output.innerHTML = '<div class="tavla-hint" style="display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:8px;border:1px dashed #475569;color:#94a3b8;font-size:11.5px;"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" style="flex-shrink:0;"><circle cx="8" cy="8" r="6.5"/><path d="M8 7.5v3.5M8 5v.01"/></svg>Otomatik algılama açık — sıra sana gelince analiz yapılacak</div>';
       }
     } else {
       if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
@@ -1218,4 +1253,68 @@ function createPanel() {
   panelCleanup = () => { if (autoTimer) clearInterval(autoTimer); stopConfirmWatch(); };
 
   closeButton.onclick = () => { if (autoTimer) clearInterval(autoTimer); stopConfirmWatch(); panel.remove(); panelCleanup = null; };
+}
+
+// Açılır listeyi uygulama temasına göre çizer (yerel mavi liste yerine).
+// Gerçek <select> gizli kalır; değer ve change olayı böylece eski kodda aynen çalışır.
+function enhanceSelects(root) {
+  root.querySelectorAll('select').forEach(select => {
+    if (select.dataset.dd) return;
+    select.dataset.dd = '1';
+    const cs = getComputedStyle(select);
+    const wrap = document.createElement('div');
+    wrap.className = 'tv-dd';
+    const longest = Math.max(...[...select.options].map(o => o.textContent.trim().length), 0);
+    wrap.style.width = Math.max(parseFloat(cs.width) || 0, longest * 7.5 + 40) + 'px';
+    wrap.style.marginLeft = cs.marginLeft;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tv-dd-btn';
+    const list = document.createElement('div');
+    list.className = 'tv-dd-list';
+    list.hidden = true;
+    select.style.display = 'none';
+    select.parentNode.insertBefore(wrap, select.nextSibling);
+    wrap.append(btn, list);
+
+    let lastKey = '';
+    const close = () => { list.hidden = true; };
+    const sync = () => {
+      const key = [...select.options].map(o => o.value + '\u0001' + o.textContent).join('\u0002');
+      if (key !== lastKey) {
+        lastKey = key;
+        list.replaceChildren(...[...select.options].map(o => {
+          const item = document.createElement('div');
+          item.className = 'tv-dd-item';
+          item.textContent = o.textContent;
+          item.dataset.value = o.value;
+          item.addEventListener('click', e => {
+            e.stopPropagation();
+            select.value = o.value;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+            close();
+            sync();
+          });
+          return item;
+        }));
+      }
+      const current = select.options[select.selectedIndex];
+      btn.textContent = current ? current.textContent : '';
+      btn.disabled = select.disabled;
+      [...list.children].forEach(el => el.classList.toggle('is-sel', el.dataset.value === select.value));
+    };
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (!list.hidden) return close();
+      const r = btn.getBoundingClientRect();
+      list.style.left = r.left + 'px';
+      list.style.width = r.width + 'px';
+      list.style.top = (r.bottom + 4) + 'px';
+      list.hidden = false;
+    });
+    document.addEventListener('click', e => { if (!wrap.contains(e.target)) close(); }, true);
+    window.addEventListener('scroll', close, true);
+    sync();
+    setInterval(sync, 300);
+  });
 }
